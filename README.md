@@ -50,6 +50,8 @@ FALLBACK_LLM_MODEL_3=deepseek/deepseek-chat-v3-0324:free
 LOCAL_LLM_MODEL=gpt-oss:20b
 LOCAL_LLM_BASE_URL=http://localhost:11434/v1
 LOCAL_LLM_API_KEY=ollama
+
+MAX_WORKERS=2
 ```
 
 Не комітьте й не здавайте `.env` з реальними API-ключами.
@@ -57,6 +59,8 @@ LOCAL_LLM_API_KEY=ollama
 Якщо `LLM_PROVIDER=openrouter`, агент використовує `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `LLM_MODEL` і fallback-моделі `FALLBACK_LLM_MODEL_1`, `FALLBACK_LLM_MODEL_2` далі за порядком.
 
 Якщо `LLM_PROVIDER=ollama`, агент використовує локальний OpenAI-compatible endpoint: `LOCAL_LLM_MODEL`, `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_API_KEY`. Для Ollama `LOCAL_LLM_API_KEY` може бути `ollama`.
+
+`MAX_WORKERS` керує паралельною обробкою рядків. Значення `1` означає послідовний режим. Значення `2` або більше вмикає `ThreadPoolExecutor`; кожен worker thread створює власного агента і перевикористовує його для своїх рядків.
 
 ## Запуск ноутбука
 

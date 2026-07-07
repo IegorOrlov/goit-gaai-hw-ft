@@ -21,6 +21,7 @@ class AppConfig:
     local_llm_model: str
     local_llm_base_url: str
     local_llm_api_key: str
+    max_workers: int
     tavily_search_url: str = "https://api.tavily.com/search"
     tavily_max_results: int = 3
 
@@ -72,7 +73,11 @@ def get_config(require_keys: bool = True) -> AppConfig:
             "LOCAL_LLM_BASE_URL", "http://localhost:11434/v1"
         ).strip(),
         local_llm_api_key=os.getenv("LOCAL_LLM_API_KEY", "ollama").strip(),
+        max_workers=int(os.getenv("MAX_WORKERS", "1")),
     )
+
+    if config.max_workers < 1:
+        raise ValueError("MAX_WORKERS має бути цілим числом 1 або більше.")
 
     if config.llm_provider not in {"openrouter", "ollama"}:
         raise ValueError(

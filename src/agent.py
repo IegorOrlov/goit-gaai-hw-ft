@@ -79,7 +79,7 @@ class ModelFallbackAgent:
         raise RuntimeError("Усі LLM-моделі недоступні або вичерпали ліміти.") from last_error
 
 
-def create_excel_enrichment_agent(require_keys: bool = True):
+def create_excel_enrichment_agent(require_keys: bool = True, verbose: bool = True):
     """Створює одного агента з Excel-інструментом і Tavily-пошуком."""
     config = get_config(require_keys=require_keys)
 
@@ -98,9 +98,10 @@ def create_excel_enrichment_agent(require_keys: bool = True):
         system_prompt=SYSTEM_PROMPT,
     )
 
-    print(
-        "Використовується LLM-провайдер "
-        f"{config.llm_provider}: {', '.join(config.active_llm_models)}"
-    )
+    if verbose:
+        print(
+            "Використовується LLM-провайдер "
+            f"{config.llm_provider}: {', '.join(config.active_llm_models)}"
+        )
 
     return excel_enrichment_agent
