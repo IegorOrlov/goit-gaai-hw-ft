@@ -70,20 +70,32 @@ LOCAL_LLM_API_KEY=ollama
 
 ## Запуск з Python
 
+`process_excel(...)` потребує явного передавання `file_path` і `task_description`. `output_path` можна не передавати: тоді файл буде збережено в `resources/result/` з назвою вхідного файлу та суфіксом `_enriched.xlsx`.
+
 ```python
 from src.pipeline import process_excel
 
 process_excel(
     file_path="resources/data/capitals.xlsx",
     task_description="знайди географічну відстань між столицями по поверхні Землі в км для колонки distance",
-    output_path="resources/result/capitals_enriched.xlsx",
 )
 
 process_excel(
     file_path="resources/data/mountains.xlsx",
     task_description="додай висоту гір у метрах до колонки height",
-    output_path="resources/result/mountains_enriched.xlsx",
 )
+```
+
+## Запуск з CLI
+
+```bash
+python -m src.pipeline resources/data/capitals.xlsx "знайди географічну відстань між столицями по поверхні Землі в км для колонки distance"
+```
+
+За потреби можна явно передати шлях результату:
+
+```bash
+python -m src.pipeline resources/data/mountains.xlsx "додай висоту гір у метрах до колонки height" --output-path resources/result/mountains_enriched.xlsx
 ```
 
 ## Очікувані результати

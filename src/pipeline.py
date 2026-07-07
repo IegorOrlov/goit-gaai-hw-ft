@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from langchain_core.messages import HumanMessage
+
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from src.agent import create_excel_enrichment_agent
 from src.excel_tool import read_excel_file, save_excel_file
@@ -150,15 +156,31 @@ def _find_value_for_row(
     return extract_first_integer(_latest_message_text(response))
 
 
+def _validate_required_text(value: str | None, name: str) -> str:
+    if value is None or not str(value).strip():
+        raise ValueError(f"Параметр {name} є обов'язковим.")
+    return str(value).strip()
+
+
+def _build_default_output_path(file_path: str) -> str:
+    input_path = Path(file_path)
+    return str(Path("resources/result") / f"{input_path.stem}_enriched.xlsx")
+
+
 def process_excel(
-    file_path: str = "resources/data/capitals.xlsx",
-    task_description: str = (
-        "знайди географічну відстань між столицями по поверхні Землі "
-        "в км для колонки distance"
-    ),
-    output_path: str = "resources/result/capitals_enriched.xlsx",
+    file_path: str,
+    task_description: str,
+    output_path: str | None = None,
 ) -> str:
     """Збагачує Excel-файл відповідно до опису задачі природною мовою."""
+    file_path = _validate_required_text(file_path, "file_path")
+    task_description = _validate_required_text(task_description, "task_description")
+    output_path = (
+        _validate_required_text(output_path, "output_path")
+        if output_path is not None
+        else _build_default_output_path(file_path)
+    )
+
     print(f"Запускаємо збагачення файлу {file_path}...")
     df = read_excel_file(file_path)
     agent = create_excel_enrichment_agent(require_keys=True)
@@ -188,5 +210,28 @@ def process_excel(
     return saved_path
 
 
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Збагачує Excel-файл за допомогою AI-агента."
+    )
+    parser.add_argument("file_path", help="Шлях до вхідного Excel-файлу.")
+    parser.add_argument("task_description", help="Опис задачі природною мовою.")
+    parser.add_argument(
+        "--output-path",
+        help=(
+            "Необов'язковий шлях для збереження результату. "
+            "Якщо не передати, файл буде створено в resources/result/."
+        ),
+    )
+    args = parser.parse_args()
+
+    process_excel(
+        file_path=args.file_path,
+        task_description=args.task_description,
+        output_path=args.output_path,
+    )
+    return 0
+
+
 if __name__ == "__main__":
-    process_excel()
+    raise SystemExit(main())
