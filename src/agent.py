@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from langchain.agents import create_agent
@@ -37,6 +38,8 @@ class ModelFallbackAgent:
         base_url: str,
         tools: list[Any],
         system_prompt: str,
+        max_retries: int,
+        retry_backoff_seconds: float,
     ) -> None:
         self.provider = provider
         self.model_names = model_names
@@ -44,6 +47,8 @@ class ModelFallbackAgent:
         self.base_url = base_url
         self.tools = tools
         self.system_prompt = system_prompt
+        self.max_retries = max_retries
+        self.retry_backoff_seconds = retry_backoff_seconds
         self._agents: dict[str, Any] = {}
         self._failed_models: set[str] = set()
 
@@ -69,12 +74,24 @@ class ModelFallbackAgent:
             if model_name in self._failed_models:
                 continue
 
-            try:
-                return self._get_agent(model_name).invoke(*args, **kwargs)
-            except Exception as exc:
-                last_error = exc
-                self._failed_models.add(model_name)
-                print(f"Попередження: модель {model_name} недоступна: {exc}")
+            for attempt in range(self.max_retries + 1):
+                try:
+                    return self._get_agent(model_name).invoke(*args, **kwargs)
+                except Exception as exc:
+                    last_error = exc
+                    if attempt < self.max_retries:
+                        delay = self.retry_backoff_seconds * (attempt + 1)
+                        print(
+                            "Попередження: повторна спроба LLM-запиту "
+                            f"для моделі {model_name} через {delay:.1f} с: {exc}"
+                        )
+                        if delay:
+                            time.sleep(delay)
+                        continue
+
+                    self._failed_models.add(model_name)
+                    print(f"Попередження: модель {model_name} недоступна: {exc}")
+                    break
 
         raise RuntimeError("Усі LLM-моделі недоступні або вичерпали ліміти.") from last_error
 
@@ -96,6 +113,8 @@ def create_excel_enrichment_agent(require_keys: bool = True, verbose: bool = Tru
         base_url=config.active_llm_base_url,
         tools=tools,
         system_prompt=SYSTEM_PROMPT,
+        max_retries=config.max_retries,
+        retry_backoff_seconds=config.retry_backoff_seconds,
     )
 
     if verbose:

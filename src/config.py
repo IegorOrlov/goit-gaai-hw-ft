@@ -22,6 +22,8 @@ class AppConfig:
     local_llm_base_url: str
     local_llm_api_key: str
     max_workers: int
+    max_retries: int
+    retry_backoff_seconds: float
     tavily_search_url: str = "https://api.tavily.com/search"
     tavily_max_results: int = 3
 
@@ -74,10 +76,16 @@ def get_config(require_keys: bool = True) -> AppConfig:
         ).strip(),
         local_llm_api_key=os.getenv("LOCAL_LLM_API_KEY", "ollama").strip(),
         max_workers=int(os.getenv("MAX_WORKERS", "1")),
+        max_retries=int(os.getenv("MAX_RETRIES", "2")),
+        retry_backoff_seconds=float(os.getenv("RETRY_BACKOFF_SECONDS", "1.5")),
     )
 
     if config.max_workers < 1:
         raise ValueError("MAX_WORKERS має бути цілим числом 1 або більше.")
+    if config.max_retries < 0:
+        raise ValueError("MAX_RETRIES має бути цілим числом 0 або більше.")
+    if config.retry_backoff_seconds < 0:
+        raise ValueError("RETRY_BACKOFF_SECONDS має бути числом 0 або більше.")
 
     if config.llm_provider not in {"openrouter", "ollama"}:
         raise ValueError(

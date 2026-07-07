@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from functools import lru_cache
 from typing import Any
 
@@ -30,12 +31,25 @@ def tavily_search(query: str, max_results: int | None = None) -> list[dict[str, 
         "include_raw_content": False,
     }
 
-    try:
-        response = requests.post(config.tavily_search_url, json=payload, timeout=25)
-        response.raise_for_status()
-        data = response.json()
-    except Exception as exc:
-        raise SearchError(f"Помилка Tavily-пошуку для запиту '{query}': {exc}") from exc
+    last_error: Exception | None = None
+    for attempt in range(config.max_retries + 1):
+        try:
+            response = requests.post(config.tavily_search_url, json=payload, timeout=25)
+            response.raise_for_status()
+            data = response.json()
+            break
+        except Exception as exc:
+            last_error = exc
+            if attempt < config.max_retries:
+                delay = config.retry_backoff_seconds * (attempt + 1)
+                print(
+                    "Попередження: повторна спроба Tavily-пошуку "
+                    f"через {delay:.1f} с для запиту '{query}': {exc}"
+                )
+                if delay:
+                    time.sleep(delay)
+                continue
+            raise SearchError(f"Помилка Tavily-пошуку для запиту '{query}': {exc}") from exc
 
     results = []
     if data.get("answer"):
